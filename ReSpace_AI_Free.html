@@ -1,0 +1,827 @@
+<!doctype html><meta charset="utf-8" /> <!doctype html>
+<html>
+  <head>
+    <meta charset="utf8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: #fff;
+        color: #000;
+      }
+      img {
+        max-width: 100%;
+      }
+      [hidden]:not([hidden="until-found" i]) {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <title>ReSpace AI</title>
+    <meta
+      name="claude:search"
+      content="Interior design assistant for reusing furniture, comparing sustainable material alternatives, generating room concepts and building a renovation plan. Upload or photograph a room, review the furniture and save or download the results."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #eef2ec;
+        --card: #fff;
+        --ink: #15332d;
+        --mute: #556b64;
+        --line: #c3d0c7;
+        --acc: #e8a317;
+        --on: #1d1603;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0f201c;
+          --card: #172c27;
+          --ink: #e6efe9;
+          --mute: #9fb5ac;
+          --line: #31493f;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0f201c;
+        --card: #172c27;
+        --ink: #e6efe9;
+        --mute: #9fb5ac;
+        --line: #31493f;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 "Bricolage Grotesque",
+          system-ui,
+          sans-serif;
+      }
+      main,
+      nav {
+        max-width: 860px;
+        margin: auto;
+        padding: 14px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 6vw, 3rem);
+        line-height: 1.1;
+        margin: 0.4em 0;
+      }
+      h2 {
+        margin: 0.3em 0;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 12px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.p,
+      nav button[aria-current="true"] {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: var(--on);
+        font-weight: 700;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+        margin: 12px 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 8px 0;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      label {
+        display: grid;
+        gap: 3px;
+        font-size: 0.9rem;
+        color: var(--mute);
+      }
+      label.c {
+        display: flex;
+        gap: 6px;
+        color: var(--ink);
+      }
+      img,
+      video,
+      svg {
+        max-width: 100%;
+        border-radius: 8px;
+      }
+      .sc {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.9rem;
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      small {
+        color: var(--mute);
+      }
+      pre {
+        white-space: pre-wrap;
+        font: inherit;
+        margin: 0;
+      }
+    </style>
+    <nav id="nav"></nav>
+    <main id="app"></main>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        E = (s) =>
+          String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      let S = { items: [], concepts: [], favs: [], cmp: [], prices: {} },
+        photo = null,
+        photoURL = "",
+        stream = null,
+        sample = null,
+        dl = null,
+        tab = "Home";
+      try {
+        Object.assign(S, JSON.parse(localStorage.respace || "{}"));
+      } catch (e) {}
+      const save = () => {
+        try {
+          localStorage.respace = JSON.stringify(S);
+        } catch (e) {}
+      };
+      (async () => {
+        if (window.claude) {
+          sample = await claude.use("sample");
+          dl = await claude.use("downloads");
+        }
+      })();
+      // name, category, low, high (INR/sq ft), durability, upkeep, moisture, sustainability, use, pros, cons
+      const M =
+        `Natural marble|stone|180|600|High|High|Medium|Low (quarried)|Floors, counters|Unique veining; repolishable|Costly; stains and etches
+Marble-finish vitrified tile|stone|60|150|High|Low|High|Medium|Floors, walls|Marble look; low upkeep|Visible joints; hard to repair chips
+Engineered quartz|stone|250|600|High|Low|High|Medium|Counters|Non-porous|Heat can damage resin
+Terrazzo (recycled chips)|stone|120|350|High|Medium|Medium|High|Floors|Uses waste stone or glass|Needs skilled laying and sealing
+Kota stone|stone|45|90|High|Medium|Medium|Medium|Floors, outdoors|Tough and cheap|Plain look; can flake
+Teak wood|wood|350|900|High|Medium|Medium|Low to medium (check certification)|Furniture, doors|Long life; refinishable|Expensive
+BWP plywood with veneer|wood|120|250|High|Low|High|Medium|Cabinets, wardrobes|Wood look; strong|Edges need sealing
+Bamboo board|wood|150|350|High|Medium|Medium|High|Panels, floors|Fast-renewing|Limited suppliers
+Reclaimed wood|wood|150|500|Medium to high|Medium|Low to medium|High|Furniture, accents|Reuses timber|Check for termites
+MDF with laminate|wood|70|150|Medium|Low|Low|Low to medium|Dry-area furniture|Cheap, smooth|Swells if wet
+Italian leather|fabric|300|900|High|High|Low|Low|Upholstery|Ages well|Costly
+Cotton or jute fabric|fabric|40|150|Medium|Medium|Low|High|Upholstery, rugs|Natural, breathable|Stains easily
+Recycled polyester fabric|fabric|60|200|High|Low|Medium|Medium to high|Upholstery, curtains|Uses recycled plastic|Sheds microfibres
+Imported wallpaper|wall|80|300|Medium|Medium|Low|Low|Dry walls|Rich patterns|Peels with damp
+Lime plaster|wall|50|140|Medium|Medium|Medium|High|Walls|Breathable|Needs skilled work
+Low-VOC paint|wall|18|45|Medium|Low|Medium|Medium|Walls, ceilings|Cheap, easy refresh|Repaint every few years`
+          .split("\n")
+          .map((l) => l.split("|"));
+      const price = (m) => S.prices[m[0]] || [+m[2], +m[3]];
+      const ROOMS = [
+          "Bedroom",
+          "Living room",
+          "Kitchen",
+          "Bathroom",
+          "Dining room",
+          "Study room",
+        ],
+        STYLES = [
+          "Modern",
+          "Minimalist",
+          "Contemporary",
+          "Traditional",
+          "Industrial",
+          "Scandinavian",
+          "Luxury",
+        ];
+      const opt = (a) => a.map((x) => `<option>${x}</option>`).join("");
+      const fld = (id, l, h) => `<label for="${id}">${l}${h}</label>`;
+      const V = {
+        Home: () => `<h1>Redesign the room you have before you buy a new one.</h1><p>Keep your furniture, find kinder materials, and turn both into one renovation plan.</p>
+<div class="row"><button class="p" data-go="Reuse">Start with a room photo</button><button data-go="Materials">Compare materials</button><button data-go="Redesign">Design from scratch</button></div>
+<small>Saved work stays in this browser only. Room photos are sent to Claude for analysis when you ask, and aren’t saved by this app.</small>`,
+        Reuse:
+          () => `<h2>Reuse before replace</h2><div class="box"><div class="row">${fld("file", "Upload a JPG, PNG or WEBP", `<input id="file" type="file" accept="image/jpeg,image/png,image/webp">`)}<button data-a="cam">${stream ? "Take photo" : "Use camera"}</button></div>
+<video id="vid" autoplay playsinline ${stream ? "" : "hidden"}></video>${photoURL ? `<img src="${photoURL}" alt="Your room">` : ""}<div class="row"><button class="p" data-a="scan">Identify furniture</button></div></div>
+<div class="box"><h3>Your furniture</h3><small>Rename, remove or add items. Ticked items will be kept.</small>
+${S.items.map((f, i) => `<div class="row"><input type="checkbox" aria-label="Keep" data-keep="${i}" ${f.keep ? "checked" : ""}><input aria-label="Furniture name" data-name="${i}" value="${E(f.name)}"><button data-a="del" data-i="${i}">Remove</button></div>`).join("")}
+<div class="row"><button data-a="add">Add item</button></div>${fld("rnote", "Room size and anything to change or replace", `<input id="rnote" placeholder="12 × 10 ft, need more floor space">`)}
+<div class="row"><button class="p" data-a="reuse">Redesign with my furniture</button></div></div>${list("reuse")}`,
+        Materials:
+          () => `<h2>Smart material alternatives</h2><div class="box"><div class="row">${fld("mat", "Expensive material", `<input id="mat" list="ml" placeholder="Natural marble"><datalist id="ml">${opt(M.map((m) => m[0]))}</datalist>`)}<button class="p" data-a="find">Find alternatives</button></div><div id="found"></div></div>
+<div class="box"><h3>Compare</h3><div class="row">${M.map((m) => `<label class="c"><input type="checkbox" data-cmp="${m[0]}" ${S.cmp.includes(m[0]) ? "checked" : ""}>${m[0]}</label>`).join("")}</div>${table(S.cmp)}
+<small>Prices are indicative material-only estimates in ₹ per sq ft, compiled from general knowledge (ReSpace sample table, Dec 2026). They are not verified quotes. Check a local dealer and edit the figures to match.</small></div>`,
+        Redesign: () =>
+          `<h2>Complete transformation</h2><div class="box"><div class="two">${fld("room", "Room type", `<select id="room">${opt(ROOMS)}</select>`)}${fld("style", "Style", `<select id="style">${opt(STYLES)}</select>`)}${fld("pal", "Colour palette", `<input id="pal" value="Sage, white, warm wood">`)}${fld("dim", "Dimensions (ft)", `<input id="dim" placeholder="12 × 10">`)}${fld("bud", "Budget (₹)", `<input id="bud" type="number" min="0" placeholder="80000">`)}${fld("need", "Furniture needed", `<input id="need" placeholder="Bed, study desk">`)}</div>${fld("more", "Other preferences", `<textarea id="more"></textarea>`)}<div class="row"><button class="p" data-a="design">Generate 3 concepts</button></div></div>${list("design")}`,
+        Plan: () =>
+          `<h2>My smart renovation plan</h2><div class="box"><p>Built from your kept furniture (${S.items.filter((f) => f.keep).length}), favourite materials (${S.favs.length}) and saved concepts (${S.concepts.filter((c) => c.fav).length}).</p><button class="p" data-a="plan">Create my plan</button></div>${S.plan ? `<div class="box"><pre>${E(S.plan)}</pre><div class="row"><button data-a="dlplan">Download plan</button></div></div>` : ""}`,
+      };
+      function table(n) {
+        const r = M.filter((m) => n.includes(m[0]));
+        if (!r.length)
+          return "<p><small>Tick materials to compare them.</small></p>";
+        const row = (l, f) =>
+          `<tr><th>${l}</th>${r.map((m) => `<td>${f(m)}</td>`).join("")}</tr>`;
+        return `<div class="sc"><table>${row("", (m) => `<b>${m[0]}</b>`)}${row(
+          "Estimate ₹/sq ft",
+          (m) =>
+            price(m)
+              .map(
+                (v, i) =>
+                  `<input type="number" style="width:80px" aria-label="${i ? "High" : "Low"} price" data-price="${m[0]}" data-i="${i}" value="${v}">`,
+              )
+              .join(" "),
+        )}${["Durability", "Maintenance", "Moisture resistance", "Sustainability", "Use", "Advantages", "Disadvantages"].map((l, i) => row(l, (m) => m[i + 4])).join("")}${row("", (m) => `<button data-a="fav" data-m="${m[0]}">${S.favs.includes(m[0]) ? "Saved ★" : "Save ☆"}</button>`)}</table></div>`;
+      }
+      function plan2d(c) {
+        if (!c.layout?.length) return "";
+        const W = +c.w || 12,
+          D = +c.d || 10;
+        return `<svg viewBox="-.2 -.2 ${W + 0.4} ${D + 0.4}" style="width:100%;max-height:300px" role="img" aria-label="Top view layout"><rect width="${W}" height="${D}" fill="none" stroke="currentColor" stroke-width=".12"/>${c.layout.map((f) => `<g><rect x="${+f.x || 0}" y="${+f.y || 0}" width="${+f.w || 1}" height="${+f.h || 1}" fill="#e8a317" fill-opacity=".35" stroke="currentColor" stroke-width=".04"/><text x="${(+f.x || 0) + (+f.w || 1) / 2}" y="${(+f.y || 0) + (+f.h || 1) / 2}" font-size=".4" text-anchor="middle" fill="currentColor">${E(f.n)}</text></g>`).join("")}</svg>`;
+      }
+      const text = (c) =>
+        `${c.title}\n${c.summary}\n\nArrangement: ${c.arrangement}\nReuse ideas: ${c.reuse}\nColours and materials: ${c.materials}\nEstimated cost (unverified): ${c.cost}`;
+      function list(kind) {
+        const a = S.concepts.filter((c) => c.kind == kind);
+        return a.length
+          ? `<div class="two">${a.map((c) => `<div class="box"><h3>${E(c.title)}</h3>${c.before ? `<small>Current layout (estimated)</small>${plan2d({ ...c, layout: c.before })}<small>Proposed layout</small>` : ""}${plan2d(c)}<pre>${E(text(c).slice(c.title.length + 1))}</pre><div class="row"><button data-a="keepc" data-i="${c.id}">${c.fav ? "Saved ★" : "Save ☆"}</button><button data-a="mod" data-i="${c.id}">Modify</button><button data-a="dlc" data-i="${c.id}">Download</button><button data-a="rm" data-i="${c.id}">Delete</button></div><input id="m${c.id}" aria-label="Change request" placeholder="What should change?"></div>`).join("")}</div>`
+          : "";
+      }
+      function render() {
+        $("#nav").innerHTML = Object.keys(V)
+          .map(
+            (k) =>
+              `<button data-go="${k}" aria-current="${k == tab}">${k == "Plan" ? "My plan" : k}</button>`,
+          )
+          .join("");
+        $("#app").innerHTML = V[tab]() + '<p id="msg" role="status"></p>';
+        if (stream && $("#vid")) $("#vid").srcObject = stream;
+        save();
+      }
+      const say = (t) => {
+        const m = $("#msg");
+        m.textContent = t;
+        m.scrollIntoView({ block: "nearest" });
+      };
+      const stop = () => {
+        stream?.getTracks().forEach((t) => t.stop());
+        stream = null;
+      };
+      function usePhoto(src, w, h) {
+        const k = Math.min(1, 1200 / Math.max(w, h)),
+          c = document.createElement("canvas");
+        c.width = w * k;
+        c.height = h * k;
+        c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+        photoURL = c.toDataURL("image/jpeg", 0.85);
+        c.toBlob((b) => (photo = b), "image/jpeg", 0.85);
+      }
+      const SHAPE =
+        '{"title":"","summary":"","arrangement":"","reuse":"","materials":"","cost":"","w":12,"d":10,"before":[{"n":"","x":0,"y":0,"w":1,"h":1}],"layout":[same shape as before]}';
+      const RULE = ` Reply with JSON only. All coordinates are feet inside a w by d room, no overlaps. Costs are rough INR ranges and must be called estimates. All values except numbers and arrays are plain strings.`;
+      async function ask(p, json, o = {}) {
+        if (!sample)
+          throw {
+            message:
+              "AI features work when this page is opened as a published artifact in Claude while signed in.",
+          };
+        say("Working… this can take a minute.");
+        return json ? sample.json(p, o) : (await sample(p, o)).text;
+      }
+      const add = (c, kind) =>
+        S.concepts.unshift({
+          ...c,
+          kind,
+          id: Date.now() + Math.floor(Math.random() * 1e4),
+        });
+      async function download(filename, data) {
+        if (!dl) return say("Downloads aren’t available in this view.");
+        await dl.save({ filename, data });
+        say("Downloaded.");
+      }
+      const A = {
+        async cam() {
+          if (stream) {
+            const v = $("#vid");
+            if (!v.videoWidth) return;
+            usePhoto(v, v.videoWidth, v.videoHeight);
+            stop();
+          } else {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" },
+              });
+            } catch (e) {
+              return say(
+                "Camera unavailable. Allow camera access or upload a photo instead.",
+              );
+            }
+          }
+          render();
+        },
+        add() {
+          S.items.push({ name: "", keep: true });
+          render();
+        },
+        del(i) {
+          S.items.splice(i, 1);
+          render();
+        },
+        async scan() {
+          if (!photo) return say("Upload or take a photo first.");
+          const r = await ask(
+            'List the visible furniture in this room photo. Reply with JSON only: an array of short name strings including position, for example "Wooden bed, left wall".',
+            true,
+            { images: [photo] },
+          );
+          S.items = r.map((n) => ({ name: String(n), keep: true }));
+          render();
+        },
+        async reuse() {
+          const k = S.items.filter((f) => f.keep && f.name).map((f) => f.name);
+          if (!k.length)
+            return say("Add or identify at least one item to keep.");
+          const r = await ask(
+            `Rearrange a room reusing this furniture; do not replace any of it: ${k.join("; ")}. Notes: ${$("#rnote").value}. Suggest a new arrangement and creative repurposing. "before" is the current layout estimated from the photo if given, else empty. JSON shape: ${SHAPE}.${RULE}`,
+            true,
+            photo ? { images: [photo] } : {},
+          );
+          add(r, "reuse");
+          render();
+        },
+        async design() {
+          const v = (i) => $("#" + i).value;
+          const r = await ask(
+            `Create 3 distinctly different interior concepts. Room: ${v("room")}; style: ${v("style")}; palette: ${v("pal")}; size: ${v("dim") || "unknown"}; budget INR: ${v("bud") || "unstated"}; furniture: ${v("need")}; other: ${v("more")}. JSON: array of 3 objects shaped ${SHAPE}, with "before" empty.${RULE}`,
+            true,
+          );
+          r.forEach((c) => add({ ...c, before: null }, "design"));
+          render();
+        },
+        async mod(id) {
+          const c = S.concepts.find((c) => c.id == id),
+            w = $("#m" + id).value;
+          const r = await ask(
+            `Revise this concept. Change request: ${w || "give a fresh variation"}. Keep the same furniture unless asked to replace it. Concept: ${JSON.stringify(c)}. JSON shape: ${SHAPE}.${RULE}`,
+            true,
+          );
+          add({ ...r, before: c.before ? r.before : null }, c.kind);
+          render();
+        },
+        async find() {
+          const q = $("#mat").value.trim();
+          if (!q) return say("Enter a material name.");
+          const hit = M.find((m) =>
+            m[0].toLowerCase().includes(q.toLowerCase()),
+          );
+          let names = hit
+            ? M.filter((m) => m[1] == hit[1]).map((m) => m[0])
+            : [];
+          if (!hit) {
+            names = await ask(
+              `Which of these materials could replace "${q}"? ${M.map((m) => m[0]).join("; ")}. Reply with a JSON array of exact names, empty if none suit.`,
+              true,
+            );
+          }
+          S.cmp = names;
+          render();
+          say(
+            names.length
+              ? "Alternatives are in the comparison below. Performance differs, so check each row."
+              : "No suitable match in the material table.",
+          );
+        },
+        fav(_, m) {
+          S.favs = S.favs.includes(m)
+            ? S.favs.filter((x) => x != m)
+            : [...S.favs, m];
+          render();
+        },
+        keepc(id) {
+          const c = S.concepts.find((c) => c.id == id);
+          c.fav = !c.fav;
+          render();
+        },
+        rm(id) {
+          S.concepts = S.concepts.filter((c) => c.id != id);
+          render();
+        },
+        dlc(id) {
+          const c = S.concepts.find((c) => c.id == id);
+          return download(
+            "respace-concept.html",
+            `<meta charset="utf-8"><h1>${E(c.title)}</h1>${c.before ? "<h3>Before</h3>" + plan2d({ ...c, layout: c.before }) + "<h3>After</h3>" : ""}${plan2d(c)}<pre style="white-space:pre-wrap">${E(text(c))}</pre>`,
+          );
+        },
+        async plan() {
+          const mats = M.filter((m) => S.favs.includes(m[0])).map(
+            (m) => `${m[0]} ₹${price(m).join("–")}/sq ft`,
+          );
+          S.plan = await ask(
+            `Write a plain-text renovation plan (no markdown) with numbered sections: existing furniture to reuse; recommended arrangements; suggested new items or materials; estimated costs and savings from reuse; sustainability notes; step-by-step schedule. Prefer reuse. Use only the data below, mark every price as an unverified estimate, and say what is missing.\nFurniture kept: ${
+              S.items
+                .filter((f) => f.keep)
+                .map((f) => f.name)
+                .join("; ") || "none"
+            }\nFavourite materials: ${mats.join("; ") || "none"}\nSaved concepts: ${
+              S.concepts
+                .filter((c) => c.fav)
+                .map(text)
+                .join("\n---\n") || "none"
+            }`,
+          );
+          render();
+        },
+        dlplan() {
+          return download("respace-plan.txt", S.plan);
+        },
+      };
+      document.addEventListener("click", async (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const d = b.dataset;
+        if (d.go) {
+          stop();
+          tab = d.go;
+          render();
+          return scrollTo(0, 0);
+        }
+        if (!A[d.a]) return;
+        b.disabled = true;
+        try {
+          await A[d.a](d.i, d.m);
+        } catch (x) {
+          say(x.message || "That didn’t work. Please try again.");
+        }
+        b.disabled = false;
+      });
+      document.addEventListener("change", (e) => {
+        const t = e.target,
+          d = t.dataset;
+        if (t.id == "file") {
+          const f = t.files[0];
+          if (!f) return;
+          if (!/^image\/(jpeg|png|webp)$/.test(f.type))
+            return say("Choose a JPG, PNG or WEBP image.");
+          const i = new Image();
+          i.onload = () => {
+            usePhoto(i, i.width, i.height);
+            URL.revokeObjectURL(i.src);
+            render();
+          };
+          i.onerror = () => say("That image couldn’t be read.");
+          i.src = URL.createObjectURL(f);
+        } else if (d.keep) {
+          S.items[d.keep].keep = t.checked;
+          save();
+        } else if (d.name) {
+          S.items[d.name].name = t.value;
+          save();
+        } else if (d.cmp) {
+          S.cmp = t.checked
+            ? [...S.cmp, d.cmp]
+            : S.cmp.filter((x) => x != d.cmp);
+          render();
+        } else if (d.price) {
+          const m = M.find((m) => m[0] == d.price),
+            p = [...price(m)];
+          p[d.i] = +t.value;
+          S.prices[d.price] = p;
+          save();
+        }
+      });
+      render();
+    </script>
+  </body>
+</html>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+  // Free mode: detection runs in the browser; designs come from fixed rules.
+  let model;
+  const NAMES = {
+    chair: "Chair",
+    couch: "Sofa",
+    bed: "Bed",
+    "dining table": "Table",
+    tv: "TV",
+    "potted plant": "Plant",
+    refrigerator: "Refrigerator",
+    oven: "Oven",
+    microwave: "Microwave",
+    sink: "Sink",
+    toilet: "Toilet",
+    laptop: "Laptop",
+    clock: "Clock",
+    vase: "Vase",
+    book: "Books",
+  };
+  const SIZE = [
+    [/bed(?!side)/i, 6, 6.5],
+    [/sofa|couch/i, 6, 3],
+    [/wardrobe|cupboard|almirah/i, 4, 2],
+    [/table|desk/i, 4, 2.5],
+    [/chair|stool/i, 1.8, 1.8],
+    [/tv|shelf|cabinet/i, 4, 1.2],
+    [/fridge|refrigerator/i, 2.5, 2.5],
+  ];
+  const IDEA = [
+    [/chair|stool/i, "use a spare chair as a bedside or plant stand"],
+    [/table|desk/i, "use the table as a combined study and TV unit"],
+    [
+      /wardrobe|cupboard|almirah/i,
+      "refresh wardrobe doors with laminate or paint",
+    ],
+    [/bed/i, "add storage boxes under the bed"],
+    [
+      /sofa|couch/i,
+      "re-cover the sofa in cotton or jute instead of replacing it",
+    ],
+    [/shelf|cabinet|book/i, "use a low shelf as a room divider"],
+  ];
+  const dims = (t) => {
+    const n = (String(t).match(/\d+(\.\d+)?/g) || []).map(Number);
+    return [n[0] > 4 ? n[0] : 12, n[1] > 4 ? n[1] : 10];
+  };
+  function arrange(names, W, D, v) {
+    const placed = [],
+      left = [],
+      list = [...names];
+    list.push(...list.splice(0, v % list.length || 0));
+    const hit = (a, b) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const name of list) {
+      const s = SIZE.find((s) => s[0].test(name)),
+        w = s ? s[1] : 1.5,
+        h = s ? s[2] : 1.5;
+      let spot;
+      for (let wall = 0; wall < 4 && !spot; wall++) {
+        const k = (wall + v) % 4,
+          side = k > 1,
+          bw = side ? h : w,
+          bh = side ? w : h;
+        for (let p = 0; p <= (side ? D - bh : W - bw) && !spot; p += 0.5) {
+          const r = {
+            n: name.split(",")[0],
+            w: bw,
+            h: bh,
+            x: side ? (k == 2 ? 0 : W - bw) : p,
+            y: side ? p : k == 0 ? 0 : D - bh,
+          };
+          if (r.x >= 0 && r.y >= 0 && !placed.some((q) => hit(r, q))) spot = r;
+        }
+      }
+      spot ? placed.push(spot) : left.push(name);
+    }
+    return { layout: placed, left };
+  }
+  const ideas = (names) =>
+    [
+      ...new Set(
+        names.flatMap((n) => IDEA.filter((i) => i[0].test(n)).map((i) => i[1])),
+      ),
+    ].join("; ") ||
+    "repaint or re-cover existing pieces before buying new ones";
+  function concept(title, names, W, D, v, extra) {
+    const a = arrange(names, W, D, v);
+    return {
+      title,
+      w: W,
+      d: D,
+      layout: a.layout,
+      before: null,
+      summary: extra.summary,
+      arrangement:
+        "Larger pieces sit against the walls so the centre stays open." +
+        (a.left.length ? " Did not fit: " + a.left.join(", ") + "." : "") +
+        " Check door and window positions yourself.",
+      reuse: ideas(names),
+      materials: extra.materials,
+      cost: extra.cost,
+    };
+  }
+  const range = (name, area) => {
+    const p = price(M.find((m) => m[0] == name));
+    return [Math.round(p[0] * area), Math.round(p[1] * area)];
+  };
+  const inr = (r) =>
+    `₹${r[0].toLocaleString("en-IN")} to ₹${r[1].toLocaleString("en-IN")}`;
+
+  A.scan = async () => {
+    if (!photo) return say("Upload or take a photo first.");
+    say("Detecting furniture… the first time takes longer.");
+    if (!window.cocoSsd)
+      throw {
+        message:
+          "The detection model could not load. Check your internet and reload.",
+      };
+    model = model || (await cocoSsd.load());
+    const img = new Image();
+    img.src = photoURL;
+    await img.decode();
+    const found = (await model.detect(img, 20, 0.4)).filter(
+      (f) => NAMES[f.class],
+    );
+    if (!found.length)
+      return say(
+        "No furniture recognised. Add items with the Add item button.",
+      );
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    g.lineWidth = Math.max(2, img.width / 300);
+    g.font = `bold ${Math.max(14, img.width / 40)}px sans-serif`;
+    S.items = found.map((f) => {
+      const [x, y, w] = f.bbox,
+        cx = (x + w / 2) / img.width,
+        name = `${NAMES[f.class]}, ${cx < 0.33 ? "left" : cx > 0.66 ? "right" : "centre"}`;
+      g.strokeStyle = g.fillStyle = "#e8a317";
+      g.strokeRect(...f.bbox);
+      g.fillText(NAMES[f.class], x + 4, y + Math.max(16, img.width / 36));
+      return { name, keep: true };
+    });
+    photoURL = c.toDataURL("image/jpeg", 0.85);
+    render();
+  };
+  A.reuse = async () => {
+    const k = S.items.filter((f) => f.keep && f.name).map((f) => f.name);
+    if (!k.length) return say("Add or identify at least one item to keep.");
+    const [W, D] = dims($("#rnote").value);
+    ["Wall layout A", "Wall layout B"].forEach((t, v) =>
+      add(
+        concept(t, k, W, D, v, {
+          summary: "Uses only the furniture you ticked.",
+          materials:
+            "Keep current finishes, or refresh walls with low-VOC paint.",
+          cost:
+            "No new furniture. Optional repaint estimate: " +
+            inr(range("Low-VOC paint", 2 * (W + D) * 9)),
+        }),
+        "reuse",
+      ),
+    );
+    render();
+  };
+  const LOOK = {
+    Modern: ["Marble-finish vitrified tile", "clean lines and hidden storage"],
+    Minimalist: ["Low-VOC paint", "few pieces and clear surfaces"],
+    Contemporary: [
+      "Marble-finish vitrified tile",
+      "soft curves and layered lighting",
+    ],
+    Traditional: ["Teak wood", "warm wood, brass and patterned fabric"],
+    Industrial: ["Reclaimed wood", "exposed texture, black metal and wood"],
+    Scandinavian: ["Bamboo board", "pale wood, daylight and cotton"],
+    Luxury: ["Engineered quartz", "rich fabric and a few statement finishes"],
+  };
+  A.design = async () => {
+    const v = (i) => $("#" + i).value,
+      [W, D] = dims(v("dim")),
+      style = v("style"),
+      [mat, mood] = LOOK[style];
+    const defaults = {
+      Bedroom: "Bed, Wardrobe, Chair",
+      Kitchen: "Cabinet, Refrigerator, Table",
+      Bathroom: "Cabinet",
+      "Dining room": "Table, Chair, Chair, Cabinet",
+      "Study room": "Desk, Chair, Shelf",
+      "Living room": "Sofa, TV unit, Table, Chair",
+    };
+    const names = (v("need") || defaults[v("room")])
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    ["Open centre", "Zoned", "Cosy corner"].forEach((t, i) => {
+      const finish = [mat, "Low-VOC paint", "Lime plaster"][i],
+        r = range(finish, i ? 2 * (W + D) * 9 : W * D),
+        b = +v("bud");
+      add(
+        concept(`${style} ${v("room").toLowerCase()}: ${t}`, names, W, D, i, {
+          summary: `${mood}, in ${v("pal")}.${v("more") ? " Your note: " + v("more") : ""}`,
+          materials: `${finish} with ${v("pal")}`,
+          cost: `${finish}, material only: ${inr(r)}. Labour and furniture not included.${b ? (r[1] <= b ? " Within your budget for this item." : " May exceed your budget.") : ""}`,
+        }),
+        "design",
+      );
+    });
+    render();
+  };
+  A.mod = async (id) => {
+    const c = S.concepts.find((c) => c.id == id);
+    const n = Math.floor(Math.random() * 3) + 1;
+    const a = arrange(
+      c.layout.map((f) => f.n),
+      c.w,
+      c.d,
+      n,
+    );
+    add(
+      { ...c, title: c.title + " (variation)", layout: a.layout, fav: false },
+      c.kind,
+    );
+    render();
+    say(
+      "New arrangement created. Free mode does not read typed change requests.",
+    );
+  };
+  const find = A.find;
+  A.find = async () => {
+    const q = $("#mat").value.trim().toLowerCase();
+    if (q && !M.some((m) => m[0].toLowerCase().includes(q)))
+      return say("Not in the material table. Pick a name from the list.");
+    await find();
+  };
+  A.plan = async () => {
+    const k = S.items.filter((f) => f.keep && f.name).map((f) => f.name),
+      mats = M.filter((m) => S.favs.includes(m[0])),
+      saved = S.concepts.filter((c) => c.fav);
+    S.plan = `1. Furniture to reuse\n${k.join("\n") || "None selected yet."}\n\n2. Reuse ideas\n${k.length ? ideas(k) : "Add furniture in Reuse."}\n\n3. Arrangements\n${saved.map((c) => c.title + ": " + c.arrangement).join("\n") || "No concepts saved yet."}\n\n4. Materials (unverified estimates)\n${mats.map((m) => `${m[0]}: ₹${price(m).join(" to ₹")} per sq ft, sustainability ${m[7].toLowerCase()}`).join("\n") || "No favourites saved yet."}\n\n5. Savings\nEvery reused item avoids buying a replacement. Get local quotes to work out the amount.\n\n6. Schedule\nMeasure the room, declutter, repair old furniture, paint, rearrange, then buy only what is missing.`;
+    render();
+  };
+  download = (filename, data) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data]));
+    a.download = filename;
+    a.click();
+  };
+  V.Home = (
+    (h) => () =>
+      h().replace(
+        /<small>.*<\/small>/,
+        "<small>Free mode: photos stay on your computer. Saved work stays in this browser.</small>",
+      )
+  )(V.Home);
+  render();
+</script>
